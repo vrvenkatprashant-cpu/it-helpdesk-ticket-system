@@ -1,0 +1,33 @@
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+import numpy as np
+from signature_fraud.preprocess import preprocess
+from signature_fraud.features import signature_features
+from signature_fraud.synthetic import generate_dataset
+from signature_fraud.model import train, verify
+
+
+def test_preprocess_blank_image():
+    out = preprocess(np.full((50, 80), 255, dtype=np.uint8))
+    assert out.shape == (128, 256) and out.sum() == 0
+
+
+def test_features_fixed_length(tmp_path):
+    generate_dataset(tmp_path, n_writers=1, n_genuine=2, n_forged=1)
+    import cv2
+    a = cv2.imread(str(tmp_path / "writer_000/genuine/00.png"), 0)
+    b = cv2.imread(str(tmp_path / "writer_000/forged/00.png"), 0)
+    assert signature_features(preprocess(a)).shape == signature_features(preprocess(b)).shape
+
+
+def test_end_to_end(tmp_path):
+    generate_dataset(tmp_path / "d", n_writers=8, n_genuine=8, n_forged=6)
+    m = train(tmp_path / "d", tmp_path / "m.joblib")
+    assert m["accuracy"] > 0.7
+    w = tmp_path / "d/writer_000"
+    refs = [str(w / "genuine" / f"0{i}.png") for i in range(3)]
+    r = verify(tmp_path / "m.joblib", refs, str(w / "genuine/07.png"))
+    assert r["verdict"] in {"GENUINE", "FORGED"}
