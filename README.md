@@ -10,7 +10,7 @@ one or more known genuine reference signatures.
 ## Setup
 
 ```bash
-git clone https://github.com/<your-username>/signature-fraud-detection.git
+git clone https://github.com/<venkatprashant-cpu>/signature-fraud-detection.git
 cd signature-fraud-detection
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
